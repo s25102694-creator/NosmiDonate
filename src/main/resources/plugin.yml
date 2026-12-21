@@ -1,0 +1,17 @@
+name: NosmiDonate
+version: 1.0
+main: ru.nosmiworld.nosmidonate.NosmiDonate
+api-version: 1.21
+softdepend: [PlaceholderAPI, RealPermissions]
+commands:
+  don:
+    description: Открыть меню доната и цен
+    aliases: [donate, shop]
+  nosmiki:
+    description: Управление донат-валютой Носмики
+  case:
+    description: Меню кейсов и выдача ключей
+    aliases: [cases, кейсы]
+  titles:
+    description: Меню титулов за Носмики
+    aliases: [title, титулы]
