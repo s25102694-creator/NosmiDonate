@@ -2,17 +2,16 @@ package ru.nosmiworld.nosmidonate;
 
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.md_5.bungee.api.ChatColor;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -24,6 +23,8 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,6 +43,7 @@ public class NosmiDonate extends JavaPlugin implements Listener {
 
     private File dataFile;
     private FileConfiguration dataConfig;
+    private boolean caseOpening = false;
 
     @Override
     public void onEnable() {
@@ -97,10 +99,37 @@ public class NosmiDonate extends JavaPlugin implements Listener {
         }
 
         if (name.equals("titles")) {
-            if (!(sender instanceof Player)) {
-                sender.sendMessage("Только для игроков!");
+            if (args.length >= 1 && sender.hasPermission("nosmidonate.admin")) {
+                if (args[0].equalsIgnoreCase("create") && args.length >= 4) {
+                    String id = args[1].toLowerCase();
+                    long price;
+                    try {
+                        price = Long.parseLong(args[2]);
+                    } catch (NumberFormatException e) {
+                        sender.sendMessage(color(getConfig().getString("messages.invalid-amount", "&cНеверная цена.")));
+                        return true;
+                    }
+                    String display = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
+                    getConfig().set("titles." + id + ".display", display);
+                    getConfig().set("titles." + id + ".price", price);
+                    saveConfig();
+                    sender.sendMessage(color(getConfig().getString("messages.title-created", "")
+                            .replace("{id}", id)
+                            .replace("{title}", display)
+                            .replace("{price}", formatNumber(price))));
+                    return true;
+                }
+                if (args[0].equalsIgnoreCase("delete") && args.length >= 2) {
+                    String id = args[1].toLowerCase();
+                    getConfig().set("titles." + id, null);
+                    saveConfig();
+                    sender.sendMessage(color(getConfig().getString("messages.title-deleted", "").replace("{id}", id)));
+                    return true;
+                }
+                sender.sendMessage(color("&cИспользование: /titles create <id> <цена> <титул> | /titles delete <id>"));
                 return true;
             }
+            if (!(sender instanceof Player)) return true;
             openTitlesMenu((Player) sender);
             return true;
         }
@@ -129,16 +158,13 @@ public class NosmiDonate extends JavaPlugin implements Listener {
 
             if (action.equals("очистить") || action.equals("clear")) {
                 setNosmiki(target, 0);
-                sender.sendMessage(color(getConfig().getString("messages.nosmiki-clear", "")
-                        .replace("{player}", target)));
+                sender.sendMessage(color(getConfig().getString("messages.nosmiki-clear", "").replace("{player}", target)));
                 return true;
             }
-
             if (args.length < 3) {
                 sender.sendMessage(color(getConfig().getString("messages.nosmiki-usage", "")));
                 return true;
             }
-
             long amount;
             try {
                 amount = Long.parseLong(args[2]);
@@ -147,7 +173,6 @@ public class NosmiDonate extends JavaPlugin implements Listener {
                 sender.sendMessage(color(getConfig().getString("messages.invalid-amount", "&cНеверное число.")));
                 return true;
             }
-
             long current = getNosmiki(target);
             if (action.equals("дать") || action.equals("give")) {
                 setNosmiki(target, current + amount);
@@ -229,13 +254,12 @@ public class NosmiDonate extends JavaPlugin implements Listener {
         Inventory inv = Bukkit.createInventory(null, 45, GUI_DON);
         fillGlass(inv, Material.BLACK_STAINED_GLASS_PANE, Material.ORANGE_STAINED_GLASS_PANE);
 
-        long bal = getNosmiki(p.getName());
         String site = getConfig().getString("site-url", "nosmiworld.ru");
-        inv.setItem(4, makeItem(Material.SUNFLOWER, "&#FFD700&lВаш баланс: &#55FF55" + formatNumber(bal) + " ✪", Arrays.asList(
-                "&7Курс донат-валюты: &#FFD7001₽ = 100 Носмиков",
-                "&7Пополнить баланс: &#FF8C00" + site,
+        inv.setItem(4, makeItem(Material.BOOK, "&#FFD700&lИнформация о покупке доната", Arrays.asList(
+                "&7Привилегии покупаются только на нашем сайте!",
+                "&7Официальный сайт: &#FF8C00" + site,
                 "",
-                "&eНажмите на привилегию ниже, чтобы купить за Носмики!"
+                "&eНажмите на привилегию ниже, чтобы узнать подробности."
         )));
 
         ConfigurationSection ranks = getConfig().getConfigurationSection("ranks");
@@ -245,7 +269,6 @@ public class NosmiDonate extends JavaPlugin implements Listener {
                 String prefix = getConfig().getString(path + ".prefix", key);
                 int slot = getConfig().getInt(path + ".slot", 10);
                 int rub = getConfig().getInt(path + ".rub-price", 10);
-                long price = getConfig().getLong(path + ".nosmiki-price", 1000);
                 Material mat = Material.matchMaterial(getConfig().getString(path + ".icon", "NETHER_STAR"));
                 if (mat == null) mat = Material.NETHER_STAR;
 
@@ -255,10 +278,10 @@ public class NosmiDonate extends JavaPlugin implements Listener {
                     lore.add(line);
                 }
                 lore.add("&8&m────────────────────────");
-                lore.add("&7Цена на сайте: &#FFD700" + formatNumber(rub) + "₽");
-                lore.add("&7Цена в Носмиках: &#55FF55" + formatNumber(price) + " ✪");
+                lore.add("&7Стоимость: &#FFD700&l" + formatNumber(rub) + "₽");
+                lore.add("&7Сайт: &#FF8C00" + site);
                 lore.add("");
-                lore.add(bal >= price ? "&#55FF55▶ Нажмите, чтобы купить!" : "&#FF5555✖ Недостаточно Носмиков");
+                lore.add("&#55FF55▶ Нажмите, чтобы получить ссылку в чат");
 
                 ItemStack item = makeItem(mat, prefix, lore);
                 ItemMeta meta = item.getItemMeta();
@@ -302,7 +325,7 @@ public class NosmiDonate extends JavaPlugin implements Listener {
                     }
                 }
                 lore.add("");
-                lore.add(keys > 0 ? "&#55FF55▶ Нажмите, чтобы открыть кейс!" : "&#FF5555✖ Нет ключей (купить на сайте)");
+                lore.add(keys > 0 ? "&#55FF55▶ Нажмите, чтобы открыть кейс!" : "&#FF5555✖ Нет ключей");
 
                 ItemStack item = makeItem(mat, name, lore);
                 ItemMeta meta = item.getItemMeta();
@@ -321,8 +344,9 @@ public class NosmiDonate extends JavaPlugin implements Listener {
         fillGlass(inv, Material.BLACK_STAINED_GLASS_PANE, Material.PURPLE_STAINED_GLASS_PANE);
 
         long bal = getNosmiki(p.getName());
-        String active = dataConfig.getString("players." + p.getName().toLowerCase() + ".active-title", "");
-        List<String> owned = dataConfig.getStringList("players." + p.getName().toLowerCase() + ".owned-titles");
+        String pPath = "players." + p.getName().toLowerCase();
+        String active = dataConfig.getString(pPath + ".active-title", "");
+        List<String> owned = dataConfig.getStringList(pPath + ".owned-titles");
 
         ConfigurationSection titles = getConfig().getConfigurationSection("titles");
         int slot = 10;
@@ -333,7 +357,7 @@ public class NosmiDonate extends JavaPlugin implements Listener {
 
                 String display = getConfig().getString("titles." + id + ".display", id);
                 long price = getConfig().getLong("titles." + id + ".price", 1000);
-                boolean isOwned = owned.contains(id) || p.hasPermission("nosmititles.all");
+                boolean isOwned = owned.contains(id);
                 boolean isSelected = id.equals(active);
 
                 List<String> lore = new ArrayList<>();
@@ -376,37 +400,24 @@ public class NosmiDonate extends JavaPlugin implements Listener {
 
         if (tag.startsWith("rank:")) {
             String rankKey = tag.substring(5);
-            long price = getConfig().getLong("ranks." + rankKey + ".nosmiki-price", 999999);
+            int rub = getConfig().getInt("ranks." + rankKey + ".rub-price", 10);
             String prefix = getConfig().getString("ranks." + rankKey + ".prefix", rankKey);
-
-            if (bal < price) {
-                p.sendMessage(color(getConfig().getString("messages.not-enough-nosmiki", "")
-                        .replace("{price}", formatNumber(price))
-                        .replace("{site}", getConfig().getString("site-url", ""))));
-                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
-                return;
-            }
-
-            setNosmiki(p.getName(), bal - price);
-            int weight = getConfig().getInt("ranks." + rankKey + ".weight", 0);
-            dataConfig.set("players." + p.getName().toLowerCase() + ".weight", weight);
-            saveData();
-
-            String cmd = getConfig().getString("give-rank-command", "rp setrank {player} {rank}")
-                    .replace("{player}", p.getName())
-                    .replace("{rank}", rankKey);
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
-
             p.closeInventory();
-            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-            broadcastMultiline(getConfig().getString("messages.rank-bought", "")
-                    .replace("{player}", p.getName())
-                    .replace("{prefix}", prefix));
+            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+            p.sendMessage(color(getConfig().getString("messages.don-click", "")
+                    .replace("{prefix}", prefix)
+                    .replace("{rub}", formatNumber(rub))
+                    .replace("{site}", getConfig().getString("site-url", ""))));
             return;
         }
 
         if (tag.startsWith("case:")) {
             String caseId = tag.substring(5);
+            if (caseOpening) {
+                p.sendMessage(color(getConfig().getString("messages.case-busy", "&cКейс занят!")));
+                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                return;
+            }
             int keys = getKeys(p.getName(), caseId);
             if (keys <= 0) {
                 p.sendMessage(color(getConfig().getString("messages.case-no-keys", "")
@@ -417,28 +428,30 @@ public class NosmiDonate extends JavaPlugin implements Listener {
 
             setKeys(p.getName(), caseId, keys - 1);
             p.closeInventory();
-            rollCase(p, caseId);
+            startCaseAnimation(p, caseId);
             return;
         }
 
         if (tag.startsWith("title:")) {
             String titleId = tag.substring(6);
             String pPath = "players." + p.getName().toLowerCase();
-            List<String> owned = dataConfig.getStringList(pPath + ".owned-titles");
+            List<String> owned = new ArrayList<>(dataConfig.getStringList(pPath + ".owned-titles"));
             String active = dataConfig.getString(pPath + ".active-title", "");
             String display = getConfig().getString("titles." + titleId + ".display", titleId);
 
             if (titleId.equals(active)) {
                 dataConfig.set(pPath + ".active-title", "");
                 saveData();
+                p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
                 p.sendMessage(color(getConfig().getString("messages.title-cleared", "")));
                 openTitlesMenu(p);
                 return;
             }
 
-            if (owned.contains(titleId) || p.hasPermission("nosmititles.all")) {
+            if (owned.contains(titleId)) {
                 dataConfig.set(pPath + ".active-title", titleId);
                 saveData();
+                p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
                 p.sendMessage(color(getConfig().getString("messages.title-selected", "").replace("{title}", display)));
                 openTitlesMenu(p);
                 return;
@@ -447,8 +460,7 @@ public class NosmiDonate extends JavaPlugin implements Listener {
             long price = getConfig().getLong("titles." + titleId + ".price", 1000);
             if (bal < price) {
                 p.sendMessage(color(getConfig().getString("messages.not-enough-nosmiki", "")
-                        .replace("{price}", formatNumber(price))
-                        .replace("{site}", getConfig().getString("site-url", ""))));
+                        .replace("{price}", formatNumber(price))));
                 p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
                 return;
             }
@@ -463,7 +475,7 @@ public class NosmiDonate extends JavaPlugin implements Listener {
             openTitlesMenu(p);
         }
     }
-    private void rollCase(Player p, String caseId) {
+    private void startCaseAnimation(Player p, String caseId) {
         List<Map<?, ?>> rewards = getConfig().getMapList("cases." + caseId + ".rewards");
         int totalWeight = 0;
         for (Map<?, ?> m : rewards) {
@@ -481,16 +493,86 @@ public class NosmiDonate extends JavaPlugin implements Listener {
             }
         }
 
+        Location baseLoc = getCaseBlockLocation();
+        if (baseLoc == null) baseLoc = p.getLocation().getBlock().getLocation();
+        final Location center = baseLoc.clone().add(0.5, 1.2, 0.5);
+        final Map<?, ?> finalWon = won;
+
+        caseOpening = true;
+        ArmorStand holo = (ArmorStand) center.getWorld().spawnEntity(center, EntityType.ARMOR_STAND);
+        holo.setVisible(false);
+        holo.setGravity(false);
+        holo.setMarker(true);
+        holo.setCustomNameVisible(true);
+        holo.setCustomName(color("&#FFD700&lОткрытие кейса..."));
+
+        new BukkitRunnable() {
+            int tick = 0;
+            Item floatingItem = null;
+
+            @Override
+            public void run() {
+                if (tick >= 50) {
+                    if (floatingItem != null && !floatingItem.isDead()) floatingItem.remove();
+                    String wonLabel = getRewardLabel(finalWon);
+                    holo.setCustomName(color(wonLabel));
+
+                    center.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, center, 60, 0.4, 0.4, 0.4, 0.2);
+                    center.getWorld().spawnParticle(Particle.FIREWORK, center, 30, 0.3, 0.3, 0.3, 0.1);
+                    center.getWorld().playSound(center, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.2f, 1f);
+                    center.getWorld().playSound(center, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.2f);
+
+                    giveCaseReward(p, caseId, finalWon);
+
+                    Bukkit.getScheduler().runTaskLater(NosmiDonate.this, () -> {
+                        if (!holo.isDead()) holo.remove();
+                        caseOpening = false;
+                    }, 40L);
+                    cancel();
+                    return;
+                }
+
+                double angle = tick * 0.35;
+                Location pLoc1 = center.clone().add(Math.cos(angle) * 0.9, Math.sin(tick * 0.1) * 0.2, Math.sin(angle) * 0.9);
+                Location pLoc2 = center.clone().add(-Math.cos(angle) * 0.9, Math.sin(tick * 0.1) * 0.2, -Math.sin(angle) * 0.9);
+                center.getWorld().spawnParticle(Particle.FLAME, pLoc1, 1, 0, 0, 0, 0);
+                center.getWorld().spawnParticle(Particle.END_ROD, pLoc2, 1, 0, 0, 0, 0);
+
+                if (tick % 4 == 0) {
+                    Map<?, ?> randomPreview = rewards.get(ThreadLocalRandom.current().nextInt(rewards.size()));
+                    holo.setCustomName(color(getRewardLabel(randomPreview)));
+                    center.getWorld().playSound(center, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 0.8f + (tick * 0.02f));
+
+                    if (floatingItem != null && !floatingItem.isDead()) floatingItem.remove();
+                    Material m = Material.matchMaterial(String.valueOf(randomPreview.get("icon")));
+                    if (m == null) m = Material.NETHER_STAR;
+                    floatingItem = center.getWorld().dropItem(center.clone().add(0, 0.3, 0), new ItemStack(m));
+                    floatingItem.setPickupDelay(Integer.MAX_VALUE);
+                    floatingItem.setGravity(false);
+                    floatingItem.setVelocity(new Vector(0, 0, 0));
+                }
+                tick += 2;
+            }
+        }.runTaskTimer(this, 0L, 2L);
+    }
+
+    private String getRewardLabel(Map<?, ?> map) {
+        String type = String.valueOf(map.get("type"));
+        String val = String.valueOf(map.get("value"));
+        if (type.equals("RANK")) {
+            return getConfig().getString("ranks." + val + ".prefix", val);
+        }
+        return "&#FFD700" + formatNumber(Long.parseLong(val)) + " Носмиков ✪";
+    }
+    private void giveCaseReward(Player p, String caseId, Map<?, ?> won) {
         String caseName = getConfig().getString("cases." + caseId + ".name", caseId);
         String type = String.valueOf(won.get("type"));
         String val = String.valueOf(won.get("value"));
-        String rewardDisplay;
+        String rewardDisplay = getRewardLabel(won);
 
         if (type.equals("RANK")) {
-            rewardDisplay = getConfig().getString("ranks." + val + ".prefix", val);
             int wonWeight = getConfig().getInt("ranks." + val + ".weight", 0);
             int curWeight = dataConfig.getInt("players." + p.getName().toLowerCase() + ".weight", 0);
-
             if (curWeight >= wonWeight) {
                 long comp = won.containsKey("comp") ? Long.parseLong(String.valueOf(won.get("comp"))) : 500L;
                 setNosmiki(p.getName(), getNosmiki(p.getName()) + comp);
@@ -507,29 +589,29 @@ public class NosmiDonate extends JavaPlugin implements Listener {
         } else {
             long amount = Long.parseLong(val);
             setNosmiki(p.getName(), getNosmiki(p.getName()) + amount);
-            rewardDisplay = "&#FFD700" + formatNumber(amount) + " Носмиков ✪";
         }
 
-        p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 1f);
-        p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40);
         broadcastMultiline(getConfig().getString("messages.case-win", "")
                 .replace("{case}", caseName)
                 .replace("{player}", p.getName())
                 .replace("{reward}", rewardDisplay));
     }
 
+    private Location getCaseBlockLocation() {
+        if (!dataConfig.contains("case-block.world")) return null;
+        World w = Bukkit.getWorld(dataConfig.getString("case-block.world", ""));
+        if (w == null) return null;
+        return new Location(w, dataConfig.getInt("case-block.x"), dataConfig.getInt("case-block.y"), dataConfig.getInt("case-block.z"));
+    }
+
     @EventHandler
     public void onBlockInteract(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
-        if (!dataConfig.contains("case-block.world")) return;
+        Location loc = getCaseBlockLocation();
+        if (loc == null) return;
 
         Block b = e.getClickedBlock();
-        String w = dataConfig.getString("case-block.world", "");
-        int x = dataConfig.getInt("case-block.x");
-        int y = dataConfig.getInt("case-block.y");
-        int z = dataConfig.getInt("case-block.z");
-
-        if (b.getWorld().getName().equals(w) && b.getX() == x && b.getY() == y && b.getZ() == z) {
+        if (b.getWorld().equals(loc.getWorld()) && b.getX() == loc.getBlockX() && b.getY() == loc.getBlockY() && b.getZ() == loc.getBlockZ()) {
             e.setCancelled(true);
             openCasesMenu(e.getPlayer());
         }
