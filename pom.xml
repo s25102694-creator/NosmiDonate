@@ -19,8 +19,8 @@
             <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
         <repository>
-            <id>placeholderapi</id>
-            <url>https://extendedclip.com/content/repositories/placeholderapi/</url>
+            <id>helpchat</id>
+            <url>https://repo.helpch.at/releases/</url>
         </repository>
     </repositories>
 
