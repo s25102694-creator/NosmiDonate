@@ -1,0 +1,254 @@
+# Команда выдачи доната из консоли
+give-rank-command: "rp setrank {player} {rank}"
+
+# Ссылка на сайт автодоната (показывается в меню /don)
+site-url: "nosmiworld.easydonate.ru"
+
+messages:
+  no-perm: "&cУ вас нет прав на эту команду."
+  reloaded: "&#FFD700[NosmiDonate] &aКонфигурация перезагружена!"
+  player-not-found: "&cИгрок &e{player} &cне найден."
+  invalid-amount: "&cУкажите корректное число больше 0."
+  nosmiki-balance: "&#FFD700[Носмики] &fВаш баланс: &#55FF55{amount} ✪"
+  nosmiki-balance-other: "&#FFD700[Носмики] &fБаланс игрока &e{player}&f: &#55FF55{amount} ✪"
+  nosmiki-give: "&#55FF55[✔] &fВы выдали &#55FF55{amount} ✪ &fигроку &e{player}&f."
+  nosmiki-set: "&#55FF55[✔] &fВы установили баланс &#55FF55{amount} ✪ &fигроку &e{player}&f."
+  nosmiki-take: "&#55FF55[✔] &fВы забрали &#FF5555{amount} ✪ &fу игрока &e{player}&f."
+  nosmiki-clear: "&#55FF55[✔] &fВы очистили баланс Носмиков игроку &e{player}&f."
+  nosmiki-usage: "&cИспользование: /nosmiki <дать|поставить|забрать|очистить> <ник> [сумма]"
+
+  not-enough-nosmiki: "&#FF5555[✘] &cНедостаточно Носмиков! Нужно: &#FFD700{price} ✪ &7(пополнить на &e{site}&7)"
+  rank-bought: |
+    &8&m                                                      
+     &#FFD700&l★ ПОКУПКА ПРИВИЛЕГИИ ★
+     &7Игрок: &f{player}
+     &7Привилегия: {prefix}
+     &7Спасибо за поддержку сервера!
+    &8&m                                                      
+
+  case-given: "&#55FF55[✔] &fВы выдали &e{amount} кл. &fот кейса {case} &fигроку &e{player}&f."
+  case-no-keys: "&#FF5555[✘] &cУ вас нет ключей от кейса {case}&c!"
+  case-block-set: "&#55FF55[✔] &aБлок кейсов успешно установлен!"
+  case-win: |
+    &8&m                                                      
+     &#FFD700&l★ ОТКРЫТИЕ КЕЙСА {case} &#FFD700&l★
+     &7Игрок &f{player} &7выбил: {reward}&7!
+    &8&m                                                      
+  case-duplicate: "&#FFD700[!] &eУ вас уже есть эта или более высокая привилегия! Начислена компенсация: &#55FF55+{comp} ✪"
+
+  title-bought: "&#55FF55[✔] &aВы купили и установили титул: {title}"
+  title-selected: "&#55FF55[✔] &aВы выбрали титул: {title}"
+  title-cleared: "&#FFD700[!] &eТитул снят."
+
+# Привилегии для /don и кейсов (weight нужен, чтобы при выпадении из кейса не понизить донат)
+ranks:
+  Strag:
+    prefix: "&e&lСтраж"
+    icon: "IRON_CHESTPLATE"
+    slot: 10
+    weight: 20
+    rub-price: 5
+    nosmiki-price: 500
+    lore:
+      - "&7Базовая привилегия для комфортного старта"
+      - "&8• &fУникальный кит &e/kit strag"
+      - "&8• &fДоступ к аукциону и варпам"
+  Dyavol:
+    prefix: "&c&lДьявол"
+    icon: "BLAZE_POWDER"
+    slot: 11
+    weight: 30
+    rub-price: 10
+    nosmiki-price: 1000
+    lore:
+      - "&7Продвинутые возможности на сервере"
+      - "&8• &fУникальный кит &c/kit dyavol"
+      - "&8• &fВсе права привилегии &eСтраж"
+  Alhimik:
+    prefix: "&b&lАлхимик"
+    icon: "BREWING_STAND"
+    slot: 12
+    weight: 40
+    rub-price: 15
+    nosmiki-price: 1500
+    lore:
+      - "&7Мастер зелий и ресурсов"
+      - "&8• &fУникальный кит &b/kit alhimik"
+      - "&8• &fВсе права привилегии &cДьявол"
+  Hranitel:
+    prefix: "&#0814c4&lХ&#1531c9&lр&#234fce&lа&#306cd3&lн&#3d8ad8&lи&#4aa7dc&lт&#58c4e1&lе&#65e2e6&lл&#72ffeb&lь"
+    icon: "DIAMOND_CHESTPLATE"
+    slot: 13
+    weight: 50
+    rub-price: 20
+    nosmiki-price: 2000
+    lore:
+      - "&7Защитник земель NosmiWorld"
+      - "&8• &fУникальный кит &b/kit hranitel"
+      - "&8• &fВсе права привилегии &bАлхимик"
+  Magistr:
+    prefix: "&#ff22dd&lМ&#e51fc4&lа&#cb1cab&lг&#b11a92&lи&#961779&lс&#7c1460&lт&#621147&lр"
+    icon: "AMETHYST_SHARD"
+    slot: 14
+    weight: 60
+    rub-price: 250
+    nosmiki-price: 25000
+    lore:
+      - "&7Элитная привилегия с полётом"
+      - "&8• &fПолёт &d/fly &fи бессмертие &d/god"
+      - "&8• &fУникальный кит &d/kit magistr"
+  Feim:
+    prefix: "&#bd18c4&lФ&#d365d8&lе&#e9b2eb&lй&#ffffff&lм"
+    icon: "NETHER_STAR"
+    slot: 15
+    weight: 70
+    rub-price: 315
+    nosmiki-price: 31500
+    lore:
+      - "&7Популярность и максимальный стиль"
+      - "&8• &fУникальный кит &d/kit feim"
+      - "&8• &fВсе права привилегии &dМагистр"
+  Nosmik:
+    prefix: "&#14c422&lН&#43d04e&lо&#72dc7a&lс&#a1e7a7&lм&#d0f3d3&lи&#ffffff&lк"
+    icon: "EMERALD"
+    slot: 16
+    weight: 80
+    rub-price: 400
+    nosmiki-price: 40000
+    lore:
+      - "&7Фирменная привилегия сервера"
+      - "&8• &fУникальный кит &a/kit nosmik"
+      - "&8• &fВсе права привилегии &dФейм"
+  Toper:
+    prefix: "&#2998ba&lТ&#32a9a9&lо&#3bbb97&lп&#44cc86&lе&#4ddd74&lр"
+    icon: "TOTEM_OF_UNDYING"
+    slot: 20
+    weight: 90
+    rub-price: 450
+    nosmiki-price: 45000
+    lore:
+      - "&7Для настоящих гроз PvP-арены"
+      - "&8• &fУникальный кит &3/kit toper"
+      - "&8• &fВсе права привилегии &aНосмик"
+  Sponsor:
+    prefix: "&#ff229b&lS&#ef36ac&lp&#de4abc&lo&#ce5fcd&ln&#bd73de&ls&#ad87ee&lo&#9c9bff&lr"
+    icon: "DRAGON_BREATH"
+    slot: 21
+    weight: 100
+    rub-price: 600
+    nosmiki-price: 60000
+    lore:
+      - "&7Почётный статус спонсора"
+      - "&8• &fУникальный кит &d/kit sponsor"
+      - "&8• &fВсе права привилегии &3Топер"
+  Custom:
+    prefix: "&#452898&l&o&nC&#6a3bad&l&o&nu&#8f4ec1&l&o&ns&#b360d6&l&o&nt&#d873ea&l&o&no&#fd86ff&l&o&nm"
+    icon: "BEACON"
+    slot: 23
+    weight: 120
+    rub-price: 1000
+    nosmiki-price: 100000
+    lore:
+      - "&7Доступ ко всем китам сервера"
+      - "&8• &fВсе киты от Стража до Custom"
+      - "&8• &fЭксклюзивный градиент в чате"
+  DOWNER:
+    prefix: "&#f400ff&lD&#f625f9&l.&#f84af4&lO&#fa6fee&lW&#fb93e8&lN&#fdb8e3&lE&#ffdddd&lR"
+    icon: "DRAGON_HEAD"
+    slot: 24
+    weight: 180
+    rub-price: 2500
+    nosmiki-price: 250000
+    lore:
+      - "&7Максимальный статус на сервере"
+      - "&8• &fАбсолютный приоритет и все права"
+      - "&8• &fЛегендарный розовый градиент"
+
+# Настройка кейсов (сумма шансов в каждом кейсе = 100)
+cases:
+  free:
+    name: "&#55FF55&lFreeDonates"
+    icon: "CHEST"
+    slot: 11
+    rewards:
+      - type: "RANK"
+        value: "Strag"
+        chance: 40
+        comp: 250
+      - type: "RANK"
+        value: "Dyavol"
+        chance: 30
+        comp: 500
+      - type: "RANK"
+        value: "Alhimik"
+        chance: 20
+        comp: 750
+      - type: "RANK"
+        value: "Hranitel"
+        chance: 10
+        comp: 1000
+  superdk:
+    name: "&#FF22DD&lСупер-ДК"
+    icon: "ENDER_CHEST"
+    slot: 13
+    rewards:
+      - type: "RANK"
+        value: "Magistr"
+        chance: 35
+        comp: 5000
+      - type: "RANK"
+        value: "Feim"
+        chance: 30
+        comp: 7500
+      - type: "RANK"
+        value: "Nosmik"
+        chance: 20
+        comp: 10000
+      - type: "RANK"
+        value: "Toper"
+        chance: 15
+        comp: 15000
+  nosmiki:
+    name: "&#FFD700&lКейс с Носмиками"
+    icon: "GOLD_BLOCK"
+    slot: 15
+    rewards:
+      - type: "NOSMIKI"
+        value: "300"
+        chance: 35
+      - type: "NOSMIKI"
+        value: "750"
+        chance: 25
+      - type: "NOSMIKI"
+        value: "1500"
+        chance: 20
+      - type: "NOSMIKI"
+        value: "3500"
+        chance: 12
+      - type: "NOSMIKI"
+        value: "10000"
+        chance: 6
+      - type: "NOSMIKI"
+        value: "25000"
+        chance: 2
+
+# Титулы для /titles (отображаются в чате через %nosmititles_title%)
+titles:
+  killer:
+    display: "&#FF3333[Киллер]"
+    price: 1500
+  legend:
+    display: "&#FFD700[Легенда]"
+    price: 3000
+  rich:
+    display: "&#55FF55[Мажор]"
+    price: 5000
+  demon:
+    display: "&#AA00FF[Демон]"
+    price: 4000
+  nosmik_fan:
+    display: "&#14c422[Носмик]"
+    price: 2500
+  psycho:
+    display: "&#FF229B[Псих]"
+    price: 3500
