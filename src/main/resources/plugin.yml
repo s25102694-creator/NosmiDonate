@@ -5,6 +5,9 @@ api-version: '1.21'
 softdepend: [PlaceholderAPI, RealPermissions]
 
 commands:
+  nosmipay:
+    description: Перевод носмиков игроку
+    aliases: [npay]
   don:
     description: Меню донат-услуг
     aliases: [donate, shop]
